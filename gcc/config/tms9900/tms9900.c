@@ -163,7 +163,7 @@ rtx tms9900_function_arg (CUMULATIVE_ARGS *cum,
 static void tms9900_output_addr_const(FILE *file, rtx addr)
 {
   if(CONST_INT_P(addr))
-    fprintf(file, ">%X", (int)(INTVAL(addr)) & 0xFFFF);
+    fprintf(file, "0x%x", (int)(INTVAL(addr)) & 0xFFFF);
   else
     output_addr_const(file, addr);
 }
@@ -190,18 +190,17 @@ void print_operand_address (FILE *file,
       break;
 
     case PLUS:
-      /* @xxxx(R0) */
+      /* xxxx(R0) */
       if (GET_CODE (addr) == PLUS            &&
           GET_CODE (XEXP (addr, 0)) == REG   &&
           REG_OK_FOR_BASE_P (XEXP (addr, 0)) &&
           CONSTANT_ADDRESS_P (XEXP (addr, 1)))
       {
-        fprintf(file, "@");
         tms9900_output_addr_const (file, XEXP (addr, 1));
         fprintf(file, "(%s)", reg_names[REGNO (XEXP (addr, 0))]);
       }
 
-      /* @(symbol+xxxx)(R0) */
+      /* (symbol+xxxx)(R0) */
       else if(GET_CODE (addr) == PLUS )
       {
         rtx base   = 0;
@@ -222,13 +221,13 @@ void print_operand_address (FILE *file,
             regno  = REGNO(XEXP(op, 0));
             if(CONST_INT_P(base) && CONST_INT_P(offset))
             {
-              fprintf(file, "@>%X(%s)", (int)(INTVAL(base) + INTVAL(offset)) & 0xFFFF, reg_names[regno]);
+              fprintf(file, "0x%x(%s)", (int)(INTVAL(base) + INTVAL(offset)) & 0xFFFF, reg_names[regno]);
             }
             else
             {
-              fprintf(file, "@(");
+              fprintf(file, "(");
               tms9900_output_addr_const (file, base);
-              fprintf(file, "+>%X)(%s)", ((int)INTVAL(offset)) & 0xFFFF, reg_names[regno]);
+              fprintf(file, "+0x%x)(%s)", ((int)INTVAL(offset)) & 0xFFFF, reg_names[regno]);
             }
           }
         }
@@ -240,7 +239,6 @@ void print_operand_address (FILE *file,
       break;
 
     default:
-      fprintf(file, "@");
       tms9900_output_addr_const (file, addr);
     }
 }
@@ -324,7 +322,7 @@ int legitimate_address_p (enum machine_mode mode,
    returns : 0 - Not a memory operand
              1 - Register indirect : *Rn
              2 - Post increment    : *Rn+
-             3 - Indexed register  : @INDEX(Rn)
+             3 - Indexed register  : INDEX(Rn)
 */
 int tms9900_address_type(rtx op,
                          enum machine_mode mode ATTRIBUTE_UNUSED)
@@ -358,10 +356,10 @@ indirection:
     case LABEL_REF:	       
     case CONST:
     case SYMBOL_REF:
-      /* Indexed register : @ADDRESS(R0) - extra word required */
+      /* Indexed register : ADDRESS(R0) - extra word required */
 
     case PLUS:
-      /* Indexed register : @INDEX(Rn) - extra word required */
+      /* Indexed register : INDEX(Rn) - extra word required */
       return 3;
 
     default:
@@ -398,7 +396,7 @@ const char* output_branch (const char *pos, const char *neg, int length)
     else if(length == 6)
     {
 	sprintf(buf, "%s  JMP_%d\n"
-                     "\tb    @%%l0\n"
+                     "\tb    %%l0\n"
                      "JMP_%d", neg, label_id, label_id);	
 	label_id++;
     }
@@ -407,12 +405,12 @@ const char* output_branch (const char *pos, const char *neg, int length)
         if(*neg == 'L')
             sprintf(buf, "jlt  JMP_%d\n"
                          "\tjeq  JMP_%d\n"
-                         "\tb    @%%l0\n"
+                         "\tb    %%l0\n"
                          "JMP_%d", label_id, label_id, label_id);
         else if(*neg == 'G')
             sprintf(buf, "jgt  JMP_%d\n"
                          "\tjeq  JMP_%d\n"
-                         "\tb    @%%l0\n"
+                         "\tb    %%l0\n"
                          "JMP_%d", label_id, label_id, label_id);
         else
             gcc_unreachable();
@@ -434,7 +432,7 @@ const char* output_jump (int length)
     switch(length)    
     {
         case 2: return("jmp  %l0");
-        case 4: return("b    @%l0");
+        case 4: return("b    %l0");
         default: gcc_unreachable();
     }
 }
@@ -605,10 +603,10 @@ void tms9900_expand_prologue (void)
       Form 2:
       ai sp, -regs-frame   4      14+8+8   = 30
       mov r9, *sp          2      14+8+4+8 = 34
-      mov r13, @2(sp)      4      14+8+8+8 = 38
-      mov r14, @4(sp)      4      14+8+8+8 = 38
-      mov r15, @6(sp)      4      14+8+8+8 = 38
-      mov r11, @8(sp)      4      14+8+8+8 = 38
+      mov r13, 2(sp)      4      14+8+8+8 = 38
+      mov r14, 4(sp)      4      14+8+8+8 = 38
+      mov r15, 6(sp)      4      14+8+8+8 = 38
+      mov r11, 8(sp)      4      14+8+8+8 = 38
       */
       int offset = 0;
       idx = 0;
@@ -616,7 +614,7 @@ void tms9900_expand_prologue (void)
       {
          if(saveregs[idx]!=0)
          {
-            /* Emit "mov Rn, @X(sp)" */
+            /* Emit "mov Rn, X(sp)" */
             int regno = nvolregs[idx];
             emit_insn(gen_movhi(
                adjust_address(gen_rtx_MEM(HImode, stack_pointer_rtx), 
@@ -755,18 +753,18 @@ int tms9900_go_if_legitimate_address(enum machine_mode mode ATTRIBUTE_UNUSED, rt
       tms9900_reg_ok_for_base(strict, XEXP (operand, 0)))
     return 1;
 
-  /* Accept @xxxx */
+  /* Accept xxxx */
   if (CONSTANT_ADDRESS_P (operand))
     return 1;
 
-  /* Accept @xxxx(R0)*/
+  /* Accept xxxx(R0)*/
   if (GET_CODE (operand) == PLUS            &&
       GET_CODE (XEXP (operand, 0)) == REG   &&
       tms9900_reg_ok_for_base(strict, XEXP (operand, 0)) &&
       CONSTANT_ADDRESS_P (XEXP (operand, 1)))
     return 1;
 
-  /* Accept @(symbol+xxxx)(R0)*/
+  /* Accept (symbol+xxxx)(R0)*/
 /*
   if(GET_CODE (operand) == PLUS )
   {

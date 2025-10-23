@@ -864,13 +864,13 @@ typedef struct tms9900_args
    includes this file.  */
 
 /* Output before read-only data.  */
-#define TEXT_SECTION_ASM_OP	("\tpseg")
+#define TEXT_SECTION_ASM_OP	("\t.text")
 
 /* Output before writable data.  */
-#define DATA_SECTION_ASM_OP	("\tdseg")
+#define DATA_SECTION_ASM_OP	("\t.data")
 
 /* Output before uninitialized data.  */
-#define BSS_SECTION_ASM_OP 	("\tcseg")
+#define BSS_SECTION_ASM_OP 	("\t.bss")
 
 /* Define this macro to be an expression with a nonzero value if jump tables
    (for tablejump insns) should be output in the text section, along with the
@@ -914,6 +914,7 @@ EMW*/
 #define ASM_OUTPUT_LABEL(FILE,NAME) \
   {							\
     assemble_name ((FILE), (NAME));			\
+    fputc (':', (FILE));				\
     fputc ('\n', (FILE));				\
   }
 
@@ -935,7 +936,7 @@ EMW*/
   else if (GET_CODE (X) == PC)			\
     fprintf (FILE, "$");			\
   else if (GET_CODE (X) == CONST_INT)		\
-    fprintf (FILE, ">%X", (unsigned short)(INTVAL(X) & 0xFFFF));	\
+    fprintf (FILE, "0x%x", (unsigned short)(INTVAL(X) & 0xFFFF));	\
   else output_addr_const (FILE, X);}
 
 /* Print a memory operand whose address is ADDR, on file FILE.  */
@@ -961,7 +962,7 @@ EMW*/
 
 /* Advance to the next word boundary */
 #undef ALIGN_ASM_OP
-#define ALIGN_ASM_OP "\teven\t"
+#define ALIGN_ASM_OP "\t.even\t"
 
 /* This is how to output an assembler line that says to advance the
    location counter to a multiple of 2**LOG bytes.  */
@@ -971,7 +972,7 @@ EMW*/
       case 0:                           \
         break;                          \
       case 1:                           \
-        fprintf (FILE, "\teven\n");     \
+        fprintf (FILE, "\t.even\n");     \
         break;                          \
       default:                          \
         gcc_unreachable ();             \
@@ -1017,7 +1018,7 @@ EMW*/
 /*#define LOCAL_LABEL_PREFIX "."*/
 
 /* Directive to give a symbol global scope */
-#define GLOBAL_ASM_OP   "\n\tdef\t"
+#define GLOBAL_ASM_OP   "\n\t.globl\t"
 
 /* Miscellaneous Parameters.  */
 
@@ -1080,7 +1081,7 @@ EMW*/
    NAME whose size is SIZE bytes.  The variable ROUNDED is the size
    rounded up to whatever alignment the caller wants. */
 #define ASM_OUTPUT_ALIGNED_BSS(STREAM, DECL, NAME, SIZE, ALIGNMENT)     \
-  if(ALIGNMENT > 1) fprintf ((STREAM), "\n\teven\n");                   \
+  if(ALIGNMENT > 1) fprintf ((STREAM), "\n\t.even\n");                   \
   asm_output_aligned_bss ((STREAM), (DECL), (NAME), (SIZE), (ALIGNMENT));
 
 /* A C statement (sans semicolon) to output to the stdio stream
@@ -1090,8 +1091,8 @@ EMW*/
 #define ASM_OUTPUT_ALIGNED_COMMON(STREAM, NAME, SIZE, ALIGNMENT)           \
 do {                                                                       \
      switch_to_section (bss_section);                                      \
-     if(ALIGNMENT > 1) fprintf ((STREAM), "\n\teven");                     \
-     fprintf ((STREAM), "\n\tdef %s\n", (NAME));                           \
+     if(ALIGNMENT > 1) fprintf ((STREAM), "\n\t.even");                     \
+     fprintf ((STREAM), "\n\t.globl %s\n", (NAME));                           \
      assemble_name ((STREAM), (NAME));                                     \
      fprintf ((STREAM), "\n\tbss %u\n", (int)(SIZE));                      \
 } while (0)
@@ -1103,7 +1104,7 @@ do {                                                                       \
 #define ASM_OUTPUT_ALIGNED_LOCAL(STREAM, NAME, SIZE, ALIGNMENT)            \
 do {                                                                       \
      switch_to_section (bss_section);                                      \
-     if(ALIGNMENT > 1) fprintf ((STREAM), "\n\teven\n");                   \
+     if(ALIGNMENT > 1) fprintf ((STREAM), "\n\t.even\n");                   \
      assemble_name ((STREAM), (NAME));                                     \
      fprintf ((STREAM), "\n\tbss %u\n", (int)(SIZE));                      \
 } while (0)
@@ -1131,7 +1132,7 @@ do {                                                                       \
 #define TYPE_ASM_OP     "\t.type\t"
 
 #undef TYPE_OPERAND_FMT
-#define TYPE_OPERAND_FMT        "@%s"
+#define TYPE_OPERAND_FMT        "%s"
 
 #define ASM_DECLARE_FUNCTION_SIZE(FILE, FNAME, DECL)                    \
   do {                                                                  \
