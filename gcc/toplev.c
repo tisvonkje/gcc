@@ -1569,7 +1569,7 @@ general_init (const char *argv0)
 
   /* Trap fatal signals, e.g. SIGSEGV, and convert them to ICE messages.  */
 #ifdef SIGSEGV
-  signal (SIGSEGV, crash_signal);
+/*  signal (SIGSEGV, crash_signal); */
 #endif
 #ifdef SIGILL
   signal (SIGILL, crash_signal);
@@ -1966,6 +1966,8 @@ process_options (void)
 	       "for correctness");
       flag_omit_frame_pointer = 0;
     }
+optimization_default_node=build_optimization_node();
+optimization_current_node=optimization_default_node;
 }
 
 /* This function can be called multiple times to reinitialize the compiler

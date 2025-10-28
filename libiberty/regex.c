@@ -1,3 +1,5 @@
+#include <stdlib.h>
+#include <strings.h>
 /* Extended regular expression matching and search library,
    version 0.12.
    (Implements POSIX draft P1003.2/D11.2, except for some of the
@@ -127,8 +129,6 @@
 #  if defined STDC_HEADERS || defined _LIBC
 #   include <stdlib.h>
 #  else
-char *malloc ();
-char *realloc ();
 #  endif
 
 /* When used in Emacs's lib-src, we need to get bzero and bcopy somehow.

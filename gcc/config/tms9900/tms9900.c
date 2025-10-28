@@ -324,8 +324,7 @@ int legitimate_address_p (enum machine_mode mode,
              2 - Post increment    : *Rn+
              3 - Indexed register  : INDEX(Rn)
 */
-int tms9900_address_type(rtx op,
-                         enum machine_mode mode ATTRIBUTE_UNUSED)
+int tms9900_address_type(rtx op, int mode ATTRIBUTE_UNUSED)
 {
   rtx addr;
 

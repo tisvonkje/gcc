@@ -1,3 +1,7 @@
+void tms9900_asm_output_dwarf_delta (FILE *file, int size, const char *lab1, const char *lab2);
+void tms9900_asm_output_dwarf_offset (FILE *file, int size, const char * lab, section *base);
+int tms9900_address_type(rtx op, int mode ATTRIBUTE_UNUSED);
+
 /* Definitions of target machine for GNU compiler.
    Texas Instruments TMS9900
    Copyright (C) 2009
